@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Searcher</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            background: #111;
+            border-bottom: 1px solid #222;
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+        .nav-btn {
+            padding: 0.6rem 1.5rem;
+            font-size: 0.9rem;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: transparent;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            border-color: #555;
+            color: #fff;
+        }
+        .nav-btn.active {
+            background: #fff;
+            color: #000;
+            border-color: #fff;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            padding: 3rem 2rem 2rem;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header .stats {
+            color: #555;
+            font-size: 0.85rem;
+        }
+
+        /* Search Section */
+        .search-section {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 2rem 2rem;
+        }
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 1rem 1.25rem;
+            font-size: 1rem;
+            background: #151515;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box input:focus {
+            border-color: #555;
+        }
+        .search-box input::placeholder {
+            color: #555;
+        }
+        .btn-search {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-search:hover {
+            background: #ddd;
+        }
+        .btn-generate {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 0.9rem;
+            background: transparent;
+            color: #666;
+            border: 1px dashed #333;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-generate:hover {
+            border-color: #555;
+            color: #fff;
+        }
+        .btn-generate:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-generate.hidden {
+            display: none;
+        }
+
+        /* Ingest Section */
+        .ingest-section {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 2rem 2rem;
+            display: none;
+        }
+        .ingest-section.active {
+            display: block;
+        }
+        .upload-area {
+            border: 2px dashed #333;
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover {
+            border-color: #555;
+        }
+        .upload-area.dragover {
+            border-color: #fff;
+            background: #151515;
+        }
+        .upload-area input {
+            display: none;
+        }
+        .upload-area p {
+            color: #666;
+            margin-bottom: 1rem;
+        }
+        .upload-area .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        .btn-upload {
+            padding: 0.75rem 2rem;
+            font-size: 0.9rem;
+            background: #222;
+            color: #fff;
+            border: 1px solid #333;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-upload:hover {
+            background: #333;
+        }
+        .upload-status {
+            margin-top: 1rem;
+            color: #4ade80;
+            font-size: 0.9rem;
+        }
+
+        /* Results Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 2rem 3rem;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+        @media (max-width: 768px) {
+            .gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .image-card {
+            background: #151515;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .image-card:hover {
+            transform: translateY(-4px);
+        }
+        .image-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .image-card .info {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        .image-card .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .image-card:hover .overlay {
+            opacity: 1;
+        }
+        .overlay button {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 140px;
+            transition: all 0.2s;
+        }
+        .overlay .btn-download {
+            background: #fff;
+            color: #000;
+        }
+        .overlay .btn-download:hover {
+            background: #ddd;
+        }
+        .overlay .btn-similar {
+            background: transparent;
+            border: 1px solid #fff;
+            color: #fff;
+        }
+        .overlay .btn-similar:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .load-more {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 2rem auto 0;
+            padding: 1rem 2rem;
+            font-size: 0.9rem;
+            background: #151515;
+            color: #888;
+            border: 1px solid #333;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .load-more:hover {
+            border-color: #555;
+            color: #fff;
+        }
+        .load-more:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .load-more.hidden {
+            display: none;
+        }
+        .message {
+            text-align: center;
+            padding: 3rem;
+            color: #555;
+        }
+
+        /* Generated Card Styles */
+        .generated-card {
+            border: 1px solid #4ade80;
+        }
+        .generated-card .info {
+            color: #4ade80;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .generated-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: #4ade80;
+            color: #000;
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            z-index: 10;
+        }
+
+        /* Loading Placeholders */
+        .placeholder-card {
+            background: #151515;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #4ade80;
+        }
+        .placeholder-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(90deg, #1a1a1a 25%, #252525 50%, #1a1a1a 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .placeholder-image .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #333;
+            border-top-color: #4ade80;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        .placeholder-info {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.8rem;
+            color: #4ade80;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <button class="nav-btn active" id="navSearch" onclick="setMode('search')">Search</button>
+        <button class="nav-btn" id="navReverse" onclick="setMode('reverse')">Reverse Search</button>
+        <button class="nav-btn" id="navIngest" onclick="setMode('ingest')">Ingest</button>
+    </nav>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>VIBE SEARCHER</h1>
+        <span id="stats" class="stats"></span>
+    </div>
+
+    <!-- Search Section -->
+    <div class="search-section" id="searchSection">
+        <div class="search-box">
+            <input type="text" id="query" placeholder="Describe what you're looking for..." autofocus>
+            <button class="btn-search" onclick="triggerSearch()">Search</button>
+        </div>
+        <button id="generateBtn" class="btn-generate hidden" onclick="generateImages()">
+            Can't find what you're looking for? Generate!
+        </button>
+    </div>
+
+    <!-- Ingest Section -->
+    <div class="ingest-section" id="ingestSection">
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+            <div class="icon">📁</div>
+            <p>Drag & drop images here or click to browse</p>
+            <button class="btn-upload">Select Files</button>
+            <input type="file" id="fileInput" accept="image/*" multiple>
+        </div>
+        <div id="uploadStatus" class="upload-status"></div>
+    </div>
+
+    <!-- Reverse Search Section -->
+    <div class="ingest-section" id="reverseSection">
+        <div class="upload-area" id="reverseUploadArea" onclick="document.getElementById('reverseFileInput').click()">
+            <div class="icon">🔍</div>
+            <p>Upload an image to find similar images</p>
+            <button class="btn-upload">Select Image</button>
+            <input type="file" id="reverseFileInput" accept="image/*">
+        </div>
+        <div id="reverseStatus" class="upload-status"></div>
+        <button id="generateFromImageBtn" class="btn-generate hidden" onclick="generateFromImage()">
+            Generate more like this!
+        </button>
+    </div>
+
+    <!-- Results -->
+    <div class="container">
+        <div id="results" class="gallery"></div>
+        <div id="message" class="message">Enter a search query to find images</div>
+        <button id="loadMore" class="load-more hidden">Load More</button>
+    </div>
+
+    <script>
+        let currentQuery = '';
+        let currentOffset = 0;
+        let searchMode = 'text';
+        let similarSourcePath = '';
+        let generatedImages = [];
+        let currentSearchResults = [];
+        const PAGE_SIZE = 6;
+
+        // Fetch stats
+        fetch('/api/stats')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('stats').textContent = `${data.total_images} images in database`;
+            });
+
+        // Mode switching
+        function setMode(mode) {
+            document.getElementById('navSearch').classList.toggle('active', mode === 'search');
+            document.getElementById('navReverse').classList.toggle('active', mode === 'reverse');
+            document.getElementById('navIngest').classList.toggle('active', mode === 'ingest');
+            document.getElementById('searchSection').style.display = mode === 'search' ? 'block' : 'none';
+            document.getElementById('reverseSection').classList.toggle('active', mode === 'reverse');
+            document.getElementById('ingestSection').classList.toggle('active', mode === 'ingest');
+
+            // Clear results when switching modes
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('loadMore').classList.add('hidden');
+            document.getElementById('generateBtn').classList.add('hidden');
+
+            if (mode === 'search') {
+                document.getElementById('message').textContent = 'Enter a search query to find images';
+            } else if (mode === 'reverse') {
+                document.getElementById('message').textContent = 'Upload an image to find similar images';
+            } else {
+                document.getElementById('message').textContent = 'Upload images to add them to the database';
+            }
+            document.getElementById('message').style.display = 'block';
+        }
+
+        // Search functionality
+        document.getElementById('query').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                triggerSearch();
+            }
+        });
+
+        function triggerSearch() {
+            const query = document.getElementById('query').value.trim();
+            if (query) {
+                currentQuery = query;
+                currentOffset = 0;
+                searchMode = 'text';
+                generatedImages = [];
+                document.getElementById('results').innerHTML = '';
+                search();
+            }
+        }
+
+        document.getElementById('loadMore').addEventListener('click', () => {
+            search();
+        });
+
+        function createImageCard(item, isGenerated = false) {
+            const card = document.createElement('div');
+            card.className = 'image-card' + (isGenerated ? ' generated-card' : '');
+
+            const imgPath = item.path || item.url;
+
+            if (isGenerated) {
+                card.innerHTML = `
+                    <span class="generated-badge">AI Generated</span>
+                    <img src="${item.url}" alt="Generated image" loading="lazy">
+                    <div class="overlay">
+                        <button class="btn-download" onclick="downloadImage('${item.url}')">Download</button>
+                        <button class="btn-similar" onclick="findSimilar('${imgPath}')">More like this</button>
+                    </div>
+                    <div class="info" title="${item.prompt}">${item.prompt}</div>
+                `;
+            } else {
+                card.innerHTML = `
+                    <img src="${item.url}" alt="Search result" loading="lazy">
+                    <div class="overlay">
+                        <button class="btn-download" onclick="downloadImage('${item.url}')">Download</button>
+                        <button class="btn-similar" onclick="findSimilar('${item.path}')">More like this</button>
+                    </div>
+                    <div class="info">Score: ${(item.similarity * 100).toFixed(1)}%</div>
+                `;
+            }
+            return card;
+        }
+
+        function createPlaceholderCard(index) {
+            const card = document.createElement('div');
+            card.className = 'placeholder-card';
+            card.id = `placeholder-${index}`;
+            card.innerHTML = `
+                <span class="generated-badge">AI Generated</span>
+                <div class="placeholder-image">
+                    <div class="spinner"></div>
+                </div>
+                <div class="placeholder-info">Generating image ${index + 1}/6...</div>
+            `;
+            return card;
+        }
+
+        function downloadImage(url) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = url.split('/').pop() || 'image.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function findSimilar(imagePath) {
+            currentOffset = 0;
+            searchMode = 'similar';
+            similarSourcePath = imagePath;
+            generatedImages = [];
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('query').value = '';
+            search();
+        }
+
+        function renderResults(searchResults) {
+            const results = document.getElementById('results');
+            results.innerHTML = '';
+
+            // First render generated images at the top
+            generatedImages.forEach(item => {
+                results.appendChild(createImageCard(item, true));
+            });
+
+            // Then render search results
+            searchResults.forEach(item => {
+                results.appendChild(createImageCard(item, false));
+            });
+        }
+
+        async function search() {
+            const message = document.getElementById('message');
+            const loadMoreBtn = document.getElementById('loadMore');
+            const generateBtn = document.getElementById('generateBtn');
+
+            loadMoreBtn.disabled = true;
+            loadMoreBtn.textContent = 'Loading...';
+
+            if (currentOffset === 0) {
+                message.textContent = 'Searching...';
+                message.style.display = 'block';
+                currentSearchResults = [];
+            }
+
+            try {
+                let url;
+                if (searchMode === 'text') {
+                    url = `/api/search?q=${encodeURIComponent(currentQuery)}&top_k=${currentOffset + PAGE_SIZE + 1}`;
+                } else {
+                    url = `/api/similar?image_path=${encodeURIComponent(similarSourcePath)}&top_k=${currentOffset + PAGE_SIZE + 1}`;
+                }
+
+                const response = await fetch(url);
+                const allResults = await response.json();
+
+                const newResults = allResults.slice(currentOffset, currentOffset + PAGE_SIZE);
+                const hasMore = allResults.length > currentOffset + PAGE_SIZE;
+
+                if (currentOffset === 0 && newResults.length === 0 && generatedImages.length === 0) {
+                    message.textContent = 'No results found';
+                    message.style.display = 'block';
+                    loadMoreBtn.classList.add('hidden');
+                } else {
+                    message.style.display = 'none';
+
+                    currentSearchResults = currentSearchResults.concat(newResults);
+                    renderResults(currentSearchResults);
+
+                    currentOffset += newResults.length;
+
+                    if (hasMore) {
+                        loadMoreBtn.classList.remove('hidden');
+                    } else {
+                        loadMoreBtn.classList.add('hidden');
+                    }
+                }
+
+                // Show generate button for text searches
+                if (searchMode === 'text' && currentQuery) {
+                    generateBtn.classList.remove('hidden');
+                } else {
+                    generateBtn.classList.add('hidden');
+                }
+
+            } catch (err) {
+                message.textContent = 'Error: ' + err.message;
+                message.style.display = 'block';
+            }
+
+            loadMoreBtn.disabled = false;
+            loadMoreBtn.textContent = 'Load More';
+        }
+
+        async function generateImages() {
+            const query = document.getElementById('query').value.trim();
+            if (!query || searchMode === 'similar') return;
+
+            const generateBtn = document.getElementById('generateBtn');
+            const results = document.getElementById('results');
+            const message = document.getElementById('message');
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating 6 images...';
+            message.style.display = 'none';
+
+            // Insert 6 placeholders at the top
+            const placeholders = [];
+            for (let i = 0; i < 6; i++) {
+                const placeholder = createPlaceholderCard(i);
+                placeholders.push(placeholder);
+            }
+            // Insert in reverse to maintain order
+            for (let i = 5; i >= 0; i--) {
+                results.insertBefore(placeholders[i], results.firstChild);
+            }
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const images = await response.json();
+
+                // Remove all placeholders
+                for (let i = 0; i < 6; i++) {
+                    const placeholder = document.getElementById(`placeholder-${i}`);
+                    if (placeholder) placeholder.remove();
+                }
+
+                if (images.length > 0) {
+                    // Store generated images and re-render
+                    generatedImages = images;
+                    renderResults(currentSearchResults);
+
+                    // Update stats
+                    fetch('/api/stats')
+                        .then(r => r.json())
+                        .then(data => {
+                            document.getElementById('stats').textContent = `${data.total_images} images in database`;
+                        });
+                }
+
+            } catch (err) {
+                // Remove placeholders on error
+                for (let i = 0; i < 6; i++) {
+                    const placeholder = document.getElementById(`placeholder-${i}`);
+                    if (placeholder) placeholder.remove();
+                }
+                console.error('Generate error:', err);
+            }
+
+            generateBtn.disabled = false;
+            generateBtn.textContent = "Can't find what you're looking for? Generate!";
+        }
+
+        // File upload functionality
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadStatus = document.getElementById('uploadStatus');
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        async function handleFiles(files) {
+            uploadStatus.textContent = `Uploading ${files.length} file(s)...`;
+
+            let uploaded = 0;
+            for (const file of files) {
+                if (!file.type.startsWith('image/')) continue;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const response = await fetch('/api/ingest', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (response.ok) {
+                        uploaded++;
+                        uploadStatus.textContent = `Uploaded ${uploaded}/${files.length} files...`;
+                    }
+                } catch (err) {
+                    console.error('Upload error:', err);
+                }
+            }
+
+            uploadStatus.textContent = `Successfully uploaded ${uploaded} image(s)!`;
+
+            // Update stats
+            fetch('/api/stats')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('stats').textContent = `${data.total_images} images in database`;
+                });
+
+            // Clear after 3 seconds
+            setTimeout(() => {
+                uploadStatus.textContent = '';
+            }, 3000);
+        }
+
+        // Reverse search functionality
+        const reverseUploadArea = document.getElementById('reverseUploadArea');
+        const reverseFileInput = document.getElementById('reverseFileInput');
+        const reverseStatus = document.getElementById('reverseStatus');
+        let lastReverseSearchFile = null;  // Store the last uploaded file
+
+        reverseUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            reverseUploadArea.classList.add('dragover');
+        });
+
+        reverseUploadArea.addEventListener('dragleave', () => {
+            reverseUploadArea.classList.remove('dragover');
+        });
+
+        reverseUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            reverseUploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleReverseSearch(e.dataTransfer.files[0]);
+            }
+        });
+
+        reverseFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleReverseSearch(e.target.files[0]);
+            }
+        });
+
+        async function handleReverseSearch(file) {
+            if (!file.type.startsWith('image/')) {
+                reverseStatus.textContent = 'Please select an image file';
+                return;
+            }
+
+            // Store the file for potential generation
+            lastReverseSearchFile = file;
+
+            reverseStatus.textContent = 'Searching for similar images...';
+            document.getElementById('message').style.display = 'none';
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('generateFromImageBtn').classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/reverse-search', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const results = await response.json();
+
+                if (results.length > 0) {
+                    reverseStatus.textContent = `Found ${results.length} similar images`;
+                    const resultsDiv = document.getElementById('results');
+                    results.forEach(item => {
+                        resultsDiv.appendChild(createImageCard(item, false));
+                    });
+                    // Show generate button
+                    document.getElementById('generateFromImageBtn').classList.remove('hidden');
+                } else {
+                    reverseStatus.textContent = 'No similar images found';
+                    // Still show generate button even if no results
+                    document.getElementById('generateFromImageBtn').classList.remove('hidden');
+                }
+
+                // Clear status after 3 seconds
+                setTimeout(() => {
+                    reverseStatus.textContent = '';
+                }, 3000);
+
+            } catch (err) {
+                reverseStatus.textContent = 'Error: ' + err.message;
+                console.error('Reverse search error:', err);
+            }
+
+            // Reset file input (but keep lastReverseSearchFile)
+            reverseFileInput.value = '';
+        }
+
+        async function generateFromImage() {
+            if (!lastReverseSearchFile) {
+                reverseStatus.textContent = 'Please upload an image first';
+                return;
+            }
+
+            const generateBtn = document.getElementById('generateFromImageBtn');
+            const results = document.getElementById('results');
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Analyzing image & generating...';
+            reverseStatus.textContent = 'GPT-5 nano is analyzing your image...';
+
+            // Insert 6 placeholders at the top
+            const placeholders = [];
+            for (let i = 0; i < 6; i++) {
+                const placeholder = createPlaceholderCard(i);
+                placeholders.push(placeholder);
+            }
+            for (let i = 5; i >= 0; i--) {
+                results.insertBefore(placeholders[i], results.firstChild);
+            }
+
+            const formData = new FormData();
+            formData.append('file', lastReverseSearchFile);
+
+            try {
+                const response = await fetch('/api/generate-from-image', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const images = await response.json();
+
+                // Remove placeholders
+                for (let i = 0; i < 6; i++) {
+                    const placeholder = document.getElementById(`placeholder-${i}`);
+                    if (placeholder) placeholder.remove();
+                }
+
+                if (images.length > 0) {
+                    reverseStatus.textContent = `Generated ${images.length} similar images!`;
+                    // Add generated images at the top
+                    for (let i = images.length - 1; i >= 0; i--) {
+                        results.insertBefore(createImageCard(images[i], true), results.firstChild);
+                    }
+
+                    // Update stats
+                    fetch('/api/stats')
+                        .then(r => r.json())
+                        .then(data => {
+                            document.getElementById('stats').textContent = `${data.total_images} images in database`;
+                        });
+                } else {
+                    reverseStatus.textContent = 'Failed to generate images';
+                }
+
+                setTimeout(() => {
+                    reverseStatus.textContent = '';
+                }, 3000);
+
+            } catch (err) {
+                // Remove placeholders on error
+                for (let i = 0; i < 6; i++) {
+                    const placeholder = document.getElementById(`placeholder-${i}`);
+                    if (placeholder) placeholder.remove();
+                }
+                reverseStatus.textContent = 'Error: ' + err.message;
+                console.error('Generate from image error:', err);
+            }
+
+            generateBtn.disabled = false;
+            generateBtn.textContent = 'Generate more like this!';
+        }
+    </script>
+</body>
+</html>
